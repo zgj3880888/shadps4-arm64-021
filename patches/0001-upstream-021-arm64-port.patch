@@ -187296,7 +187296,7 @@ index de5b1cd..df3644c 100644
              return false;
          }
 diff --git a/src/shader_recompiler/ir/position.h b/src/shader_recompiler/ir/position.h
-index c4d488d..dbd9a14 100644
+index 00da0a6..a20f2cc 100644
 --- a/src/shader_recompiler/ir/position.h
 +++ b/src/shader_recompiler/ir/position.h
 @@ -12,8 +12,9 @@ namespace Shader::IR {
