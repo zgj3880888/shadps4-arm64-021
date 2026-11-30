@@ -515,7 +515,7 @@ index 0000000..f1f08c7
 +- Prefer reusing existing abstractions in the codebase over introducing new ones.
 +- Make sure the project builds before proposing changes.
 diff --git a/CMakeLists.txt b/CMakeLists.txt
-index 13c1a84..de1bf90 100644
+index 13c1a84..d0257e3 100644
 --- a/CMakeLists.txt
 +++ b/CMakeLists.txt
 @@ -6,6 +6,7 @@ cmake_minimum_required(VERSION 3.24)
@@ -1099,7 +1099,20 @@ index 13c1a84..de1bf90 100644
  )
  
  if (ARCHITECTURE STREQUAL "x86_64")
-@@ -1023,6 +1162,8 @@ set(SHADER_RECOMPILER src/shader_recompiler/profile.h
+@@ -990,6 +1129,12 @@ if (ARCHITECTURE STREQUAL "x86_64")
+              src/core/cpu_patches.cpp
+              src/core/cpu_patches.h
+              ${FIBER_LIB})
++else()
++    # cpu_patches.cpp only builds on x86_64 (it decodes and rewrites guest x86 instruction
++    # bytes), but upstream made the kernel time/process libraries call the guest TSC
++    # multiplier unconditionally. Supply the identity implementation on other architectures.
++    set(CORE ${CORE}
++             src/core/guest_tsc.cpp)
+ endif()
+ 
+ if (ENABLE_FEX_GUEST_CPU)
+@@ -1023,6 +1168,8 @@ set(SHADER_RECOMPILER src/shader_recompiler/profile.h
                        src/shader_recompiler/backend/spirv/emit_spirv_composite.cpp
                        src/shader_recompiler/backend/spirv/emit_spirv_context_get_set.cpp
                        src/shader_recompiler/backend/spirv/emit_spirv_convert.cpp
@@ -1108,7 +1121,7 @@ index 13c1a84..de1bf90 100644
                        src/shader_recompiler/backend/spirv/emit_spirv_floating_point.cpp
                        src/shader_recompiler/backend/spirv/fma_split_diag.h
                        src/shader_recompiler/backend/spirv/emit_spirv_image.cpp
-@@ -1064,20 +1205,30 @@ set(SHADER_RECOMPILER src/shader_recompiler/profile.h
+@@ -1064,20 +1211,30 @@ set(SHADER_RECOMPILER src/shader_recompiler/profile.h
                        src/shader_recompiler/frontend/structured_control_flow.h
                        src/shader_recompiler/ir/passes/constant_propagation_pass.cpp
                        src/shader_recompiler/ir/passes/dead_code_elimination_pass.cpp
@@ -1141,7 +1154,7 @@ index 13c1a84..de1bf90 100644
                        src/shader_recompiler/ir/passes/ssa_rewrite_pass.cpp
                        src/shader_recompiler/ir/abstract_syntax_list.cpp
                        src/shader_recompiler/ir/abstract_syntax_list.h
-@@ -1087,9 +1238,12 @@ set(SHADER_RECOMPILER src/shader_recompiler/profile.h
+@@ -1087,9 +1244,12 @@ set(SHADER_RECOMPILER src/shader_recompiler/profile.h
                        src/shader_recompiler/ir/basic_block.h
                        src/shader_recompiler/ir/breadth_first_search.h
                        src/shader_recompiler/ir/condition.h
@@ -1154,7 +1167,7 @@ index 13c1a84..de1bf90 100644
                        src/shader_recompiler/ir/opcodes.cpp
                        src/shader_recompiler/ir/opcodes.h
                        src/shader_recompiler/ir/opcodes.inc
-@@ -1102,6 +1256,8 @@ set(SHADER_RECOMPILER src/shader_recompiler/profile.h
+@@ -1102,6 +1262,8 @@ set(SHADER_RECOMPILER src/shader_recompiler/profile.h
                        src/shader_recompiler/ir/program.cpp
                        src/shader_recompiler/ir/program.h
                        src/shader_recompiler/ir/reinterpret.h
@@ -1163,7 +1176,7 @@ index 13c1a84..de1bf90 100644
                        src/shader_recompiler/ir/reg.h
                        src/shader_recompiler/ir/type.cpp
                        src/shader_recompiler/ir/type.h
-@@ -1125,6 +1281,7 @@ set(VIDEO_CORE src/video_core/amdgpu/cb_db_extent.h
+@@ -1125,6 +1287,7 @@ set(VIDEO_CORE src/video_core/amdgpu/cb_db_extent.h
                 src/video_core/amdgpu/regs_texture.h
                 src/video_core/amdgpu/regs_vertex.h
                 src/video_core/amdgpu/resource.h
@@ -1171,7 +1184,7 @@ index 13c1a84..de1bf90 100644
                 src/video_core/amdgpu/tiling.cpp
                 src/video_core/amdgpu/tiling.h
                 src/video_core/buffer_cache/buffer.cpp
-@@ -1148,8 +1305,6 @@ set(VIDEO_CORE src/video_core/amdgpu/cb_db_extent.h
+@@ -1148,8 +1311,6 @@ set(VIDEO_CORE src/video_core/amdgpu/cb_db_extent.h
                 src/video_core/renderer_vulkan/vk_graphics_pipeline.h
                 src/video_core/renderer_vulkan/vk_instance.cpp
                 src/video_core/renderer_vulkan/vk_instance.h
@@ -1180,7 +1193,7 @@ index 13c1a84..de1bf90 100644
                 src/video_core/renderer_vulkan/vk_pipeline_cache.cpp
                 src/video_core/renderer_vulkan/vk_pipeline_cache.h
                 src/video_core/renderer_vulkan/vk_pipeline_common.cpp
-@@ -1165,12 +1320,18 @@ set(VIDEO_CORE src/video_core/amdgpu/cb_db_extent.h
+@@ -1165,12 +1326,18 @@ set(VIDEO_CORE src/video_core/amdgpu/cb_db_extent.h
                 src/video_core/renderer_vulkan/readconst_snapshot_diag.h
                 src/video_core/renderer_vulkan/vk_resource_pool.cpp
                 src/video_core/renderer_vulkan/vk_resource_pool.h
@@ -1199,7 +1212,7 @@ index 13c1a84..de1bf90 100644
                 src/video_core/renderer_vulkan/vk_swapchain.cpp
                 src/video_core/renderer_vulkan/vk_swapchain.h
                 src/video_core/renderer_vulkan/host_passes/fsr_pass.cpp
-@@ -1198,7 +1359,6 @@ set(VIDEO_CORE src/video_core/amdgpu/cb_db_extent.h
+@@ -1198,7 +1365,6 @@ set(VIDEO_CORE src/video_core/amdgpu/cb_db_extent.h
                 src/video_core/cache_storage.h
                 src/video_core/page_manager.cpp
                 src/video_core/page_manager.h
@@ -1207,7 +1220,7 @@ index 13c1a84..de1bf90 100644
                 src/video_core/renderdoc.cpp
                 src/video_core/renderdoc.h
  )
-@@ -1209,6 +1369,12 @@ set(IMGUI src/imgui/imgui_config.h
+@@ -1209,6 +1375,12 @@ set(IMGUI src/imgui/imgui_config.h
            src/imgui/imgui_texture.h
            src/imgui/imgui_translations.cpp
            src/imgui/imgui_translations.h
@@ -1220,7 +1233,7 @@ index 13c1a84..de1bf90 100644
            src/imgui/notifications_layer.cpp
            src/imgui/notifications_layer.h
            src/imgui/renderer/imgui_core.cpp
-@@ -1237,6 +1403,7 @@ set(IMGUI src/imgui/imgui_config.h
+@@ -1237,6 +1409,7 @@ set(IMGUI src/imgui/imgui_config.h
  
  set(INPUT src/input/controller.cpp
            src/input/controller.h
@@ -1228,7 +1241,7 @@ index 13c1a84..de1bf90 100644
            src/input/input_handler.cpp
            src/input/input_handler.h
            src/input/input_mouse.cpp
-@@ -1249,6 +1416,29 @@ set(EMULATOR src/emulator.cpp
+@@ -1249,6 +1422,29 @@ set(EMULATOR src/emulator.cpp
               src/sdl_window.cpp
  )
  
@@ -1258,7 +1271,7 @@ index 13c1a84..de1bf90 100644
  if (APPLE)
      list(APPEND EMULATOR src/sdl_window_apple.mm)
  endif()
-@@ -1266,6 +1456,7 @@ add_executable(shadps4
+@@ -1266,6 +1462,7 @@ add_executable(shadps4
      ${SHADER_RECOMPILER}
      ${VIDEO_CORE}
      ${EMULATOR}
@@ -1266,7 +1279,7 @@ index 13c1a84..de1bf90 100644
      src/main.cpp
      src/emulator.cpp
      src/emulator.h
-@@ -1291,10 +1482,14 @@ set_source_files_properties(
+@@ -1291,10 +1488,14 @@ set_source_files_properties(
  )
  
  target_link_libraries(shadps4 PRIVATE spdlog::spdlog)
@@ -1283,7 +1296,7 @@ index 13c1a84..de1bf90 100644
  
  if (ENABLE_FEX_GUEST_CPU)
      target_compile_definitions(shadps4 PRIVATE SHADPS4_ENABLE_FEX_GUEST_CPU=1)
-@@ -1349,11 +1544,6 @@ if (ENABLE_DISCORD_RPC)
+@@ -1349,11 +1550,6 @@ if (ENABLE_DISCORD_RPC)
  endif()
  
  if (${CMAKE_SYSTEM_NAME} STREQUAL "Linux")
@@ -1295,7 +1308,7 @@ index 13c1a84..de1bf90 100644
      target_link_libraries(shadps4 PRIVATE uuid)
  endif()
  
-@@ -1441,10 +1631,17 @@ if (WIN32)
+@@ -1441,10 +1637,17 @@ if (WIN32)
      else()
          target_link_options(shadps4 PRIVATE -Wl,--image-base=0x700000000000)
      endif()
@@ -1315,7 +1328,7 @@ index 13c1a84..de1bf90 100644
  endif()
  
  add_compile_definitions(BOOST_ASIO_STANDALONE)
-@@ -1476,7 +1673,9 @@ cmrc_add_resource_library(embedded-resources
+@@ -1476,7 +1679,9 @@ cmrc_add_resource_library(embedded-resources
          src/resources/platinum.png
          src/resources/shadps4.png
          src/resources/silver.png
@@ -30662,6 +30675,48 @@ index 0000000..2da57f1
 +[[nodiscard]] u64 GetGameRootSize(const std::filesystem::path& game_root);
 +
 +} // namespace Core::FileSys
+diff --git a/src/core/guest_tsc.cpp b/src/core/guest_tsc.cpp
+new file mode 100644
+index 0000000..553590f
+--- /dev/null
++++ b/src/core/guest_tsc.cpp
+@@ -0,0 +1,36 @@
++// SPDX-FileCopyrightText: Copyright 2026 shadPS4 Emulator Project
++// SPDX-License-Identifier: GPL-2.0-or-later
++//
++// Guest TSC scaling for the non-x86 build.
++//
++// src/core/cpu_patches.cpp provides these three functions on x86_64, where guest rdtsc call
++// sites are rewritten to apply a fixed-point multiplier so the guest TSC tracks its nominal
++// frequency. That translation unit is only added to the target when ARCHITECTURE is x86_64,
++// because the rest of it decodes and patches guest x86 instruction bytes.
++//
++// Upstream main made the kernel time and process libraries depend on the multiplier
++// unconditionally, so a non-x86 build has to supply it too. On this port the guest runs under
++// FEX, which synthesises rdtsc itself: there is no call site to patch, and the ratio the guest
++// observes must stay identity.
++
++#include "core/cpu_patches.h"
++
++namespace Core {
++
++namespace {
++u64 s_guest_tsc_multiplier = u64{1} << GuestTscMultiplierShift;
++} // Anonymous namespace
++
++void UpdateGuestTscMultiplier() {
++    s_guest_tsc_multiplier = u64{1} << GuestTscMultiplierShift;
++}
++
++const u64* GetGuestTscMultiplierPtr() {
++    return &s_guest_tsc_multiplier;
++}
++
++u64 GetGuestTscMultiplier() {
++    return s_guest_tsc_multiplier;
++}
++
++} // namespace Core
 diff --git a/src/core/ipc/ipc.cpp b/src/core/ipc/ipc.cpp
 index 16e901a..c29cb93 100644
 --- a/src/core/ipc/ipc.cpp
