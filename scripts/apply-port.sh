@@ -49,6 +49,34 @@ else
 fi
 echo "applied $(basename "$patch")"
 
+# 0002 -- FEX mapping guard holes. A guest thread stack can carry its own PROT_NONE guard page
+# ("---p") inside a range FEX validates as writable; the strict writable check rejected that as
+# EACCES and aborted the session (MBON / CUSA15006 dies mid-match, exit 134, right after
+# "BACHATA_FEX_MAPPING_FAIL reason=host_write_permission"). FEX never writes into a hole the
+# guest made non-accessible on purpose, so those holes are skipped instead of failing the range.
+# Done as an anchored text edit rather than a patch hunk so it cannot drift with line numbers.
+python3 - src/core/fex/fex_guest_engine.cpp <<'PY'
+import sys
+
+path = sys.argv[1]
+with open(path, encoding='utf-8') as handle:
+    source = handle.read()
+
+anchor = "    if (range.Writable && (permissions[1] != 'w' || permissions[2] == 'x')) {"
+replacement = (
+    "    // A guard hole the guest protected itself (PROT_NONE, \"---p\") inside a writable range\n"
+    "    // is the game's own doing, like a stack guard page; FEX never writes there on its behalf.\n"
+    "    const bool guardHole = permissions[0] == '-' && permissions[1] == '-' &&\n"
+    "                            permissions[2] == '-';\n"
+    "    if (range.Writable && !guardHole && (permissions[1] != 'w' || permissions[2] == 'x')) {"
+)
+if source.count(anchor) != 1:
+    raise SystemExit(f"0002: guard-hole anchor count is {source.count(anchor)}, expected 1")
+with open(path, 'w', encoding='utf-8', newline='\n') as handle:
+    handle.write(source.replace(anchor, replacement))
+print("applied 0002-fex-allow-guest-guard-holes")
+PY
+
 echo "== aligning submodules with upstream 0.21.1"
 cp "$repo_root/config/gitmodules" .gitmodules
 while read -r path sha; do
@@ -117,6 +145,9 @@ check src/core/fex/fex_guest_engine.cpp 'DeliverGuestOrbisSignal'
 check src/core/guest_cpu/hle_call_adapter.h 'MakeHleCallAdapter'
 check src/common/memory_patcher.cpp 'ApplyManagedSessionFile'
 check runtime/scripts/build-shadps4-arm64.sh 'externals/imgui/misc/fonts'
+# 0002: FEX must tolerate a guest PROT_NONE guard hole inside a writable range, otherwise
+# MBON (CUSA15006) aborts mid-match with host_write_permission / exit 134.
+check src/core/fex/fex_guest_engine.cpp 'guardHole'
 
 # Upstream 0.21.1 identity: proves the tree really is the new base, not the 2026-06 snapshot.
 check src/core/libraries/system/userservice.cpp 'OrbisUserServiceEventCallback'
